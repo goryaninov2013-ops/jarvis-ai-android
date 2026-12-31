@@ -11,7 +11,7 @@ requirements = python3==3.12.12,hostpython3==3.12.12,kivy==2.3.0,requests
 android.permissions = INTERNET
 android.api = 35
 android.minapi = 24
-android.ndk_api = 24
+android.ndk_api = 26  # Android Bionic exposes getgrent/setgrent from API 26
 android.archs = arm64-v8a
 android.accept_sdk_license = True
 orientation = portrait
