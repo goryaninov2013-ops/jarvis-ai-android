@@ -5,9 +5,10 @@ package.domain = org.jarvisai
 source.dir = .
 source.include_exts = py,txt,json
 version = 1.2
-# Kivy 2.3.0 does not compile against the Python 3.14 C API.
-# Pin both target Python and hostpython to the supported 3.12 line.
-requirements = python3==3.12.12,hostpython3==3.12.12,kivy==2.3.0,requests
+# Kivy 2.3.1 fixes the glShaderSource typedef mismatch in Kivy 2.3.0
+# (upstream fix #8917), which caused the Android NDK clang build to fail.
+# Keep target Python and hostpython pinned to the supported 3.12 line.
+requirements = python3==3.12.12,hostpython3==3.12.12,kivy==2.3.1,requests
 android.permissions = INTERNET
 android.api = 35
 android.minapi = 24
