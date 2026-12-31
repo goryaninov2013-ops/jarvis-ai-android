@@ -1,0 +1,6 @@
+bin/
+.buildozer/
+.buildozer-venv/
+__pycache__/
+*.py[cod]
+*.log
