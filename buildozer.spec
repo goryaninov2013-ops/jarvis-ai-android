@@ -5,7 +5,9 @@ package.domain = org.jarvisai
 source.dir = .
 source.include_exts = py,txt,json
 version = 1.2
-requirements = python3,kivy==2.3.0,requests
+# Kivy 2.3.0 does not compile against the Python 3.14 C API.
+# Pin both target Python and hostpython to the supported 3.12 line.
+requirements = python3==3.12.12,hostpython3==3.12.12,kivy==2.3.0,requests
 android.permissions = INTERNET
 android.api = 35
 android.minapi = 24
@@ -14,6 +16,10 @@ android.archs = arm64-v8a
 android.accept_sdk_license = True
 orientation = portrait
 fullscreen = 0
+
+# Keep the stable p4a branch; Python version is pinned above.
+p4a.branch = master
+p4a.bootstrap = sdl2
 
 [buildozer]
 log_level = 2
