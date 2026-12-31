@@ -11,7 +11,9 @@ version = 1.2
 requirements = python3==3.12.12,hostpython3==3.12.12,kivy==2.3.1,requests
 android.permissions = INTERNET
 android.api = 35
-android.minapi = 24
+# minapi must equal ndk_api: p4a refuses to package the APK when --minsdk
+# differs from the NDK API the dist was compiled against.
+android.minapi = 26
 android.ndk_api = 26
 android.archs = arm64-v8a
 android.accept_sdk_license = True
