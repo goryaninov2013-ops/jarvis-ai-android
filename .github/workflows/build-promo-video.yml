@@ -1,0 +1,51 @@
+name: Build Jarvis AI promo video
+
+on:
+  workflow_dispatch:
+    inputs:
+      narration:
+        description: Russian voice-over text (leave blank for the default script)
+        required: false
+        type: string
+      output_name:
+        description: Output MP4 filename
+        required: true
+        default: jarvis-ai-promo.mp4
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install video and voice tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+          python -m pip install --upgrade pip
+          python -m pip install Pillow
+
+      - name: Render 15-second Jarvis promo
+        env:
+          NARRATION: ${{ inputs.narration }}
+          OUTPUT_NAME: ${{ inputs.output_name }}
+        run: |
+          if [ -n "$NARRATION" ]; then
+            python scripts/create_promo_video.py --narration "$NARRATION" --output "dist/$OUTPUT_NAME"
+          else
+            python scripts/create_promo_video.py --output "dist/$OUTPUT_NAME"
+          fi
+
+      - name: Upload MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-ai-promo-video
+          path: dist/*.mp4
+          if-no-files-found: error
+          retention-days: 14
