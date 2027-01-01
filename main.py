@@ -15,7 +15,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.spinner import Spinner
 from kivy.uix.textinput import TextInput
 
-from jarvis.deepseek_api import ask_deepseek
+from jarvis.ai_provider import ask_model, DEFAULT_PROVIDER
 from jarvis.router import classify_task
 from jarvis.checker import check_code
 from jarvis.storage import save_history, load_history, load_conversation, save_conversation, clear_conversation
@@ -28,6 +28,10 @@ class JarvisApp(App):
         self.data_dir = self.user_data_dir
         self.settings_file = os.path.join(self.data_dir, "settings.json")
         self.api_key = self._load_setting("api_key", "")
+        self.openai_api_key = self._load_setting("openai_api_key", "")
+        self.provider = self._load_setting("provider", DEFAULT_PROVIDER)
+        if self.provider not in ("deepseek", "openai"):
+            self.provider = DEFAULT_PROVIDER
         self.sandbox_url = self._load_setting("sandbox_url", "")
         self.obsidian_inbox = self._load_setting("obsidian_inbox", "")
         self.last_code = ""
@@ -83,18 +87,27 @@ class JarvisApp(App):
     def _save_settings(self):
         os.makedirs(self.data_dir, exist_ok=True)
         with open(self.settings_file, "w", encoding="utf-8") as handle:
-            json.dump({"api_key": self.api_key, "sandbox_url": self.sandbox_url,
+            json.dump({"api_key": self.api_key, "openai_api_key": self.openai_api_key,
+                       "provider": self.provider, "sandbox_url": self.sandbox_url,
                        "obsidian_inbox": self.obsidian_inbox}, handle, ensure_ascii=False, indent=2)
 
     def open_settings(self, *_):
         panel = BoxLayout(orientation="vertical", padding=10, spacing=6)
-        key_input = TextInput(text=self.api_key, password=True, multiline=False, hint_text="Новый API-ключ DeepSeek")
+        provider_input = Spinner(text=("OpenAI" if self.provider == "openai" else "DeepSeek"),
+                                  values=("DeepSeek", "OpenAI"), size_hint_y=None, height=44)
+        key_input = TextInput(text=self.api_key, password=True, multiline=False,
+                              hint_text="API-ключ DeepSeek")
+        openai_key_input = TextInput(text=self.openai_api_key, password=True, multiline=False,
+                                     hint_text="API-ключ OpenAI (необязательно)")
         sandbox_input = TextInput(text=self.sandbox_url, multiline=False,
                                   hint_text="URL песочницы, например http://192.168.1.10:8000/run_code")
         obsidian_input = TextInput(text=self.obsidian_inbox, multiline=False,
                                    hint_text="Необязательный путь к Obsidian Inbox")
-        panel.add_widget(Label(text="API-ключ хранится в приватной папке приложения."))
+        panel.add_widget(Label(text="Провайдер ИИ"))
+        panel.add_widget(provider_input)
+        panel.add_widget(Label(text="Ключи хранятся в приватной папке приложения."))
         panel.add_widget(key_input)
+        panel.add_widget(openai_key_input)
         panel.add_widget(sandbox_input)
         panel.add_widget(obsidian_input)
         save_button = Button(text="Сохранить", size_hint_y=None, height=44)
@@ -102,6 +115,8 @@ class JarvisApp(App):
 
         def save(*_):
             self.api_key = key_input.text.strip()
+            self.openai_api_key = openai_key_input.text.strip()
+            self.provider = "openai" if provider_input.text == "OpenAI" else "deepseek"
             self.sandbox_url = sandbox_input.text.strip()
             self.obsidian_inbox = obsidian_input.text.strip()
             try:
@@ -123,9 +138,10 @@ class JarvisApp(App):
         prompt = self.input_field.text.strip()
         if not prompt or self.busy:
             return
-        if not self.api_key:
+        active_key = self.openai_api_key if self.provider == "openai" else self.api_key
+        if not active_key:
             self.open_settings()
-            self.append_output("Сначала укажите API-ключ DeepSeek.")
+            self.append_output("Сначала укажите API-ключ выбранного провайдера ИИ.")
             return
         selected = self.mode_spinner.text
         task_type = classify_task(prompt) if selected == "Авто" else ("code" if selected == "Код" else "chat")
@@ -135,7 +151,9 @@ class JarvisApp(App):
         self.send_btn.disabled = True
 
         def worker():
-            result = ask_deepseek(prompt, task_type, self.api_key, list(self.conversation))
+            result = ask_model(prompt, task_type, self.provider,
+                                {"deepseek": self.api_key, "openai": self.openai_api_key},
+                                list(self.conversation))
             response_text = result["content"] if result["error"] is None else f"Ошибка: {result['error']}"
             self.finish_query(prompt, task_type, response_text, result["error"] is None)
 
