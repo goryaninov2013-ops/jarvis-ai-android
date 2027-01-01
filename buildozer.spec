@@ -22,8 +22,10 @@ android.accept_sdk_license = True
 orientation = portrait
 fullscreen = 0
 
-# Keep the stable p4a branch; Python version is pinned above.
+# Pin p4a to the upstream fix for stale/corrupted build virtualenvs:
+# recreate the venv and skip the unsafe pip self-upgrade.
 p4a.branch = master
+p4a.commit = 0382d27de2f7315ed98e74884bafb30365decdee
 p4a.bootstrap = sdl2
 
 [buildozer]
