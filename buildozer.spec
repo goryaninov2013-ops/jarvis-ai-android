@@ -5,15 +5,24 @@ package.domain = org.jarvisai
 source.dir = .
 source.include_exts = py,txt,json
 version = 1.2
-requirements = python3,kivy==2.3.0,requests
+# Kivy 2.3.1 fixes the glShaderSource typedef mismatch in Kivy 2.3.0
+# (upstream fix #8917), which caused the Android NDK clang build to fail.
+# Keep target Python and hostpython pinned to the supported 3.12 line.
+requirements = python3==3.12.12,hostpython3==3.12.12,kivy==2.3.1,requests
 android.permissions = INTERNET
 android.api = 35
-android.minapi = 24
-android.ndk_api = 24
+# minapi must equal ndk_api: p4a refuses to package the APK when --minsdk
+# differs from the NDK API the dist was compiled against.
+android.minapi = 26
+android.ndk_api = 26
 android.archs = arm64-v8a
 android.accept_sdk_license = True
 orientation = portrait
 fullscreen = 0
+
+# Keep the stable p4a branch; Python version is pinned above.
+p4a.branch = master
+p4a.bootstrap = sdl2
 
 [buildozer]
 log_level = 2
