@@ -24,7 +24,7 @@ fullscreen = 0
 
 # Pin p4a to the upstream fix for stale/corrupted build virtualenvs:
 # recreate the venv and skip the unsafe pip self-upgrade.
-p4a.branch = master
+p4a.branch = develop
 p4a.commit = 0382d27de2f7315ed98e74884bafb30365decdee
 p4a.bootstrap = sdl2
 
