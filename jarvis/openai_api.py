@@ -15,7 +15,7 @@ def ask_openai(prompt: str, task_type: str = "chat", api_key: str = "", conversa
                "Content-Type": "application/json"}
     messages = list(conversation or []) + [{"role": "user", "content": prompt}]
     payload = {"model": model, "messages": messages[-13:],
-               "max_tokens": 2048, "temperature": 0.2 if task_type == "code" else 0.7}
+               "max_completion_tokens": 2048, "temperature": 0.2 if task_type == "code" else 0.7}
     try:
         response = requests.post(f"{BASE_URL}/chat/completions", headers=headers,
                                  json=payload, timeout=60)
