@@ -1,10 +1,68 @@
-import json
+# Минимальная диагностика запуска: выполняется до импорта Kivy и модулей Jarvis.
 import os
-import re
+import sys
 import threading
 import traceback
+
+_STARTUP_STAGE = "python bootstrap"
+_STARTUP_LOG = os.path.join(
+    os.environ.get("ANDROID_PRIVATE") or os.path.expanduser("~"),
+    "jarvis_startup_error.txt",
+)
+
+
+def _startup_log(message, exception=None):
+    try:
+        folder = os.path.dirname(_STARTUP_LOG)
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+        with open(_STARTUP_LOG, "a", encoding="utf-8") as handle:
+            handle.write("\\n--- Jarvis startup diagnostic ---\\n")
+            handle.write("Stage: " + str(_STARTUP_STAGE) + "\\n")
+            handle.write(str(message) + "\\n")
+            if exception is not None:
+                handle.write("".join(traceback.format_exception(
+                    type(exception), exception, exception.__traceback__
+                )))
+    except Exception:
+        pass
+
+
+def _startup_exception(exc_type, exc_value, exc_tb):
+    try:
+        with open(_STARTUP_LOG, "a", encoding="utf-8") as handle:
+            handle.write("\\nUNHANDLED STARTUP EXCEPTION\\n")
+            handle.write("Stage: " + str(_STARTUP_STAGE) + "\\n")
+            handle.write("".join(traceback.format_exception(exc_type, exc_value, exc_tb)))
+    except Exception:
+        pass
+    sys.__excepthook__(exc_type, exc_value, exc_tb)
+
+
+sys.excepthook = _startup_exception
+try:
+    if hasattr(threading, "excepthook"):
+        threading.excepthook = lambda args: _startup_exception(
+            args.exc_type, args.exc_value, args.exc_traceback
+        )
+except Exception:
+    pass
+
+try:
+    import faulthandler
+    _fault_handle = open(_STARTUP_LOG, "a", encoding="utf-8")
+    faulthandler.enable(file=_fault_handle, all_threads=True)
+except Exception as _diagnostic_error:
+    _startup_log("Could not enable faulthandler", _diagnostic_error)
+
+_startup_log("Diagnostic bootstrap installed")
+
+_STARTUP_STAGE = "standard library imports"
+import json
+import re
 from datetime import datetime
 
+_STARTUP_STAGE = "Kivy imports"
 from kivy.app import App
 from kivy.clock import mainthread
 from kivy.core.window import Window
@@ -16,12 +74,19 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.spinner import Spinner
 from kivy.uix.textinput import TextInput
 
-from jarvis.ai_provider import ask_model, DEFAULT_PROVIDER
-from jarvis.router import classify_task
-from jarvis.checker import check_code
-from jarvis.storage import save_history, load_history, load_conversation, save_conversation, clear_conversation
+_STARTUP_STAGE = "Jarvis module imports"
+try:
+    from jarvis.ai_provider import ask_model, DEFAULT_PROVIDER
+    from jarvis.router import classify_task
+    from jarvis.checker import check_code
+    from jarvis.storage import save_history, load_history, load_conversation, save_conversation, clear_conversation
+except BaseException as _import_error:
+    _startup_log("Jarvis module import failed", _import_error)
+    raise
 
+_STARTUP_STAGE = "Kivy window initialization"
 Window.size = (400, 700)
+_startup_log("Imports completed successfully")
 
 
 class JarvisApp(App):
