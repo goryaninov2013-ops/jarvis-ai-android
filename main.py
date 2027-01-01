@@ -2,6 +2,7 @@ import json
 import os
 import re
 import threading
+import traceback
 from datetime import datetime
 
 from kivy.app import App
@@ -24,7 +25,32 @@ Window.size = (400, 700)
 
 
 class JarvisApp(App):
+    def _write_diagnostic(self, details):
+        try:
+            os.makedirs(self.user_data_dir, exist_ok=True)
+            path = os.path.join(self.user_data_dir, "jarvis_startup_error.txt")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(details)
+            return path
+        except Exception:
+            return "не удалось записать файл журнала"
+
     def build(self):
+        try:
+            return self._build_ui()
+        except Exception:
+            details = traceback.format_exc()
+            path = self._write_diagnostic(details)
+            message = "Jarvis не смог запустить интерфейс.\n\n"
+            message += details[-7000:] + "\n\nЖурнал: " + path
+            label = Label(text=message, size_hint_y=None, halign="left", valign="top")
+            label.bind(width=lambda instance, width: setattr(instance, "text_size", (width, None)))
+            label.bind(texture_size=lambda instance, size: setattr(instance, "height", size[1]))
+            scroll = ScrollView()
+            scroll.add_widget(label)
+            return scroll
+
+    def _build_ui(self):
         self.data_dir = self.user_data_dir
         self.settings_file = os.path.join(self.data_dir, "settings.json")
         self.api_key = self._load_setting("api_key", "")
@@ -229,4 +255,16 @@ class JarvisApp(App):
 
 
 if __name__ == "__main__":
-    JarvisApp().run()
+    try:
+        JarvisApp().run()
+    except Exception:
+        details = traceback.format_exc()
+        try:
+            app = App.get_running_app()
+            target_dir = app.user_data_dir if app else os.path.expanduser("~")
+            os.makedirs(target_dir, exist_ok=True)
+            with open(os.path.join(target_dir, "jarvis_startup_error.txt"), "w", encoding="utf-8") as handle:
+                handle.write(details)
+        except Exception:
+            pass
+        raise
