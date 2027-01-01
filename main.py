@@ -29,8 +29,9 @@ class JarvisApp(App):
         self.settings_file = os.path.join(self.data_dir, "settings.json")
         self.api_key = self._load_setting("api_key", "")
         self.openai_api_key = self._load_setting("openai_api_key", "")
+        self.gigachat_api_key = self._load_setting("gigachat_api_key", "")
         self.provider = self._load_setting("provider", DEFAULT_PROVIDER)
-        if self.provider not in ("deepseek", "openai"):
+        if self.provider not in ("deepseek", "gigachat", "openai"):
             self.provider = DEFAULT_PROVIDER
         self.sandbox_url = self._load_setting("sandbox_url", "")
         self.obsidian_inbox = self._load_setting("obsidian_inbox", "")
@@ -88,15 +89,19 @@ class JarvisApp(App):
         os.makedirs(self.data_dir, exist_ok=True)
         with open(self.settings_file, "w", encoding="utf-8") as handle:
             json.dump({"api_key": self.api_key, "openai_api_key": self.openai_api_key,
-                       "provider": self.provider, "sandbox_url": self.sandbox_url,
+                       "gigachat_api_key": self.gigachat_api_key, "provider": self.provider,
+                       "sandbox_url": self.sandbox_url,
                        "obsidian_inbox": self.obsidian_inbox}, handle, ensure_ascii=False, indent=2)
 
     def open_settings(self, *_):
         panel = BoxLayout(orientation="vertical", padding=10, spacing=6)
-        provider_input = Spinner(text=("OpenAI" if self.provider == "openai" else "DeepSeek"),
-                                  values=("DeepSeek", "OpenAI"), size_hint_y=None, height=44)
+        provider_names = {"deepseek": "DeepSeek", "gigachat": "GigaChat", "openai": "OpenAI"}
+        provider_input = Spinner(text=provider_names.get(self.provider, "DeepSeek"),
+                                  values=("DeepSeek", "GigaChat", "OpenAI"), size_hint_y=None, height=44)
         key_input = TextInput(text=self.api_key, password=True, multiline=False,
                               hint_text="API-ключ DeepSeek")
+        gigachat_key_input = TextInput(text=self.gigachat_api_key, password=True, multiline=False,
+                                       hint_text="Ключ авторизации GigaChat (необязательно)")
         openai_key_input = TextInput(text=self.openai_api_key, password=True, multiline=False,
                                      hint_text="API-ключ OpenAI (необязательно)")
         sandbox_input = TextInput(text=self.sandbox_url, multiline=False,
@@ -107,16 +112,19 @@ class JarvisApp(App):
         panel.add_widget(provider_input)
         panel.add_widget(Label(text="Ключи хранятся в приватной папке приложения."))
         panel.add_widget(key_input)
+        panel.add_widget(gigachat_key_input)
         panel.add_widget(openai_key_input)
         panel.add_widget(sandbox_input)
         panel.add_widget(obsidian_input)
         save_button = Button(text="Сохранить", size_hint_y=None, height=44)
-        popup = Popup(title="Настройки Jarvis", content=panel, size_hint=(0.92, 0.65))
+        popup = Popup(title="Настройки Jarvis", content=panel, size_hint=(0.92, 0.78))
 
         def save(*_):
             self.api_key = key_input.text.strip()
             self.openai_api_key = openai_key_input.text.strip()
-            self.provider = "openai" if provider_input.text == "OpenAI" else "deepseek"
+            self.gigachat_api_key = gigachat_key_input.text.strip()
+            self.provider = {"DeepSeek": "deepseek", "GigaChat": "gigachat",
+                             "OpenAI": "openai"}.get(provider_input.text, "deepseek")
             self.sandbox_url = sandbox_input.text.strip()
             self.obsidian_inbox = obsidian_input.text.strip()
             try:
@@ -138,7 +146,8 @@ class JarvisApp(App):
         prompt = self.input_field.text.strip()
         if not prompt or self.busy:
             return
-        active_key = self.openai_api_key if self.provider == "openai" else self.api_key
+        active_key = {"deepseek": self.api_key, "gigachat": self.gigachat_api_key,
+                      "openai": self.openai_api_key}.get(self.provider, "")
         if not active_key:
             self.open_settings()
             self.append_output("Сначала укажите API-ключ выбранного провайдера ИИ.")
@@ -152,7 +161,8 @@ class JarvisApp(App):
 
         def worker():
             result = ask_model(prompt, task_type, self.provider,
-                                {"deepseek": self.api_key, "openai": self.openai_api_key},
+                                {"deepseek": self.api_key, "gigachat": self.gigachat_api_key,
+                                 "openai": self.openai_api_key},
                                 list(self.conversation))
             response_text = result["content"] if result["error"] is None else f"Ошибка: {result['error']}"
             self.finish_query(prompt, task_type, response_text, result["error"] is None)
