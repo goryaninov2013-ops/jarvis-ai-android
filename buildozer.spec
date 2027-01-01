@@ -15,7 +15,9 @@ android.api = 35
 # differs from the NDK API the dist was compiled against.
 android.minapi = 26
 android.ndk_api = 26
-android.archs = arm64-v8a
+# Build both 64-bit and 32-bit ARM variants. Some Android 12 devices,
+# including certain regional firmware variants, expose only a 32-bit ABI.
+android.archs = arm64-v8a,armeabi-v7a
 android.accept_sdk_license = True
 orientation = portrait
 fullscreen = 0
