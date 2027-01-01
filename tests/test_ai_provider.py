@@ -27,7 +27,7 @@ class ProviderDispatcherTests(unittest.TestCase):
 
     def test_unknown_provider_is_safe(self):
         result = ask_model("hello", provider="unknown")
-        self.assertIsNone(result["content"])
+        self.assertEqual(result["content"], "")
         self.assertIn("Неизвестный", result["error"])
 
 
