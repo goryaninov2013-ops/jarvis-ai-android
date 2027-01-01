@@ -12,6 +12,13 @@ class ProviderDispatcherTests(unittest.TestCase):
         self.assertEqual(result["content"], "ok")
         mocked.assert_called_once()
 
+    @patch("jarvis.ai_provider.ask_gigachat")
+    def test_gigachat_dispatch(self, mocked):
+        mocked.return_value = {"content": "ok", "error": None}
+        result = ask_model("hello", provider="gigachat", api_keys={"gigachat": "auth-key"})
+        self.assertEqual(result["content"], "ok")
+        mocked.assert_called_once()
+
     @patch("jarvis.ai_provider.ask_openai")
     def test_openai_dispatch(self, mocked):
         mocked.return_value = {"content": "ok", "error": None}
