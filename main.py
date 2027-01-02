@@ -5,27 +5,39 @@ import threading
 import traceback
 
 _STARTUP_STAGE = "python bootstrap"
+_DIAGNOSTIC_NAME = "JarvisDiagnostics.txt"
+_DIAGNOSTIC_PATHS = []
+for _candidate in (
+    os.path.join(os.environ.get("EXTERNAL_STORAGE", "/storage/emulated/0"), "Download"),
+    "/storage/emulated/0/Download",
+    os.path.join(os.environ.get("ANDROID_PRIVATE") or os.path.expanduser("~"), "files"),
+    os.path.expanduser("~"),
+):
+    if _candidate not in _DIAGNOSTIC_PATHS:
+        _DIAGNOSTIC_PATHS.append(_candidate)
 _STARTUP_LOG = os.path.join(
     os.environ.get("ANDROID_PRIVATE") or os.path.expanduser("~"),
-    "jarvis_startup_error.txt",
+    _DIAGNOSTIC_NAME,
 )
 
 
 def _startup_log(message, exception=None):
-    try:
-        folder = os.path.dirname(_STARTUP_LOG)
-        if folder:
+    details = (
+        "\\n--- Jarvis startup diagnostic ---\\n"
+        + "Stage: " + str(_STARTUP_STAGE) + "\\n"
+        + str(message) + "\\n"
+    )
+    if exception is not None:
+        details += "".join(traceback.format_exception(
+            type(exception), exception, exception.__traceback__
+        ))
+    for folder in _DIAGNOSTIC_PATHS:
+        try:
             os.makedirs(folder, exist_ok=True)
-        with open(_STARTUP_LOG, "a", encoding="utf-8") as handle:
-            handle.write("\\n--- Jarvis startup diagnostic ---\\n")
-            handle.write("Stage: " + str(_STARTUP_STAGE) + "\\n")
-            handle.write(str(message) + "\\n")
-            if exception is not None:
-                handle.write("".join(traceback.format_exception(
-                    type(exception), exception, exception.__traceback__
-                )))
-    except Exception:
-        pass
+            with open(os.path.join(folder, _DIAGNOSTIC_NAME), "a", encoding="utf-8") as handle:
+                handle.write(details)
+        except Exception:
+            continue
 
 
 def _startup_exception(exc_type, exc_value, exc_tb):
