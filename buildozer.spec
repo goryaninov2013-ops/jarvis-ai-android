@@ -1,6 +1,6 @@
 [app]
 title = Jarvis Kivy Test
-package.name = jarvis-kivy-test
+package.name = jarviskivytest
 package.domain = org.jarvisai.test
 source.dir = .
 source.include_exts = py,txt,json
